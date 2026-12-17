@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan the Big Days</title>
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#1d2433;--soft:#5d6577;--line:#e4dfd6;--accent:#1f3a5f;--on:#fff;--ok:#2e7d4f;--bad:#a33}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--ink:#eef1f6;--soft:#a3acbd;--line:#303846;--accent:#8fb4e8;--on:#10151d;--ok:#77c99a;--bad:#f09a9a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:780px;margin:0 auto;padding:12px}
+h1{font-size:1.35rem;margin:6px 0}h2{font-size:1.05rem;margin:0 0 8px}h3{font-size:.95rem;margin:12px 0 4px;color:var(--soft)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:40px}
+textarea{width:100%;min-height:80px}
+button{cursor:pointer}button[aria-pressed=true],button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.row .t{flex:1 1 170px;min-width:0;overflow-wrap:anywhere}.done .t{text-decoration:line-through;color:var(--soft)}
+.row input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}
+.tag{font-size:.8rem;color:var(--soft)}.note{font-size:.85rem;color:var(--soft)}.big{font-size:1.2rem;font-weight:600}
+.x{border:0;background:none;color:var(--soft);min-width:36px;padding:4px}
+form{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}form input,form select{flex:1 1 130px;min-width:0}
+select.who{max-width:130px}.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;padding:0 4px 0 12px;margin:0 6px 6px 0}
+a{color:var(--accent)}
+details{flex:1 1 100%;margin-left:30px}summary{cursor:pointer;font-size:.85rem;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.choice{text-align:left;padding:12px;min-height:84px;display:block;width:100%}.choice b{display:block;margin-bottom:2px}
+.steps{display:flex;gap:6px;margin:0 0 10px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--accent)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}.bar.over i{background:var(--bad)}
+.next{border-color:var(--accent)}.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+label.f{display:block;margin:8px 0 2px;font-weight:600}
+@media print{nav,form,button,.x,.noprint,.seg{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Plan the big days</h1>
+<p class="note">Free. No account. Your plans stay in this browser on this device.</p>
+<nav id="top"></nav>
+<div id="view"></div>
+<div class="card noprint">
+  <h2>Keep a copy</h2>
+  <button id="save">Save a backup file</button>
+  <label class="note">Restore or merge a file: <input type="file" id="load" accept=".json,application/json"></label>
+  <p class="note">Two phones: one saves a file and sends it, the other loads it here. New entries are added; nothing syncs by itself. Clearing your browser data erases your plans unless you saved a backup.</p>
+</div>
+</main>
+<script>
+"use strict";
+const KEY="checklists-v2",OLDKEY="checklists-v1";
+const LUN={start:"1930-01-30",codes:"ADFGILiMPQTVWBDEHILMORSVWBDFGJKNOQTUXADFGJhKNORSUXADEHJKNORTUXACFGJKNPQTVWBCEdGILNORTVWBCEHIKNORTVWBDEGJKMlORTUXBDEGJKMPQTUXBDEHILMORSVWBDEHJKjMORSVWBCFHILMPQTUXADEHILNORSVWBCFGfILMPRSVXACFGILMPRTUXBCEHIKNORTUXBDaEHIKNORSVXBCFGJKMPQTUXBCFHILMkPQTUXADFGJLMORSVWBCFHILMPQTUXADEHIhKNPQTUXADEGJLMPRSVWBCFGILMPRSVXADEdGILMPQTVXADEHIKNORSVXBCFGJKMPmRSVWBDFGJKMPQTUXADFGJKNORSVWBCFGJLiNORSVWBCFGJKNPQTUXADEGJKNPQTVWBCFGeJKNORTVWBCFGILMPQTVXADEHIKNOQTVWBDFcHIKNOQTVWBDEHJKMPQTUXADEHJKNkPQTUXADEHILNORSVWBCEHILNORTUXADEGJgLMPRTUXADEGJKNORTUXBCFGILMORTUXBDEHeILMORTUXBDEHIKNOQTUXBDEHILMPmQTUXBCFHILMPQTUWBCFHILNORSVWBCEHILjMPRSVWBCEHILMPRSVXADEGJKMPRSVXBCFGeJKMPQTVXBCFGILMORSVXBCFHIKNOQTqVXADFGJKNOQTUXADFGJLMPQTUWBCFGJLiNPQTUWBCFGJKNPQTVWBCEHILMPQTVXADEGJgKNORTVXADEGJKMPQTVXADFGILMORSVXADFcHILMORSVWBDFGJKNOQTUXADFGJKNPmQTUXADEHJKNORTUWBCFGJKNPQTVWBCEHIgLNORTUXBCEHIKNORTVWBDEGJKMPQTVWBDEHeJKMPQTUXBDEHILMORSVWBDEHJKNOQTUXADaFHILMPQTUXADEHILNORSVWBCFGJKNkPRSVXACFGILMPRTUXBCEHIKNORTUXBDEGJgKNORSVXBCFGJKMPQTUXBCFHILMORSVWBCFHeJKNORSVWBCFGJLMPQTUXADEHILMPRoTUXADEGJKNPRSVWBCFGILMPRSVXADEHIKjMPQTVXADEHIKNORSVXBCFGJKMPQSVXADFHeJKMPQTUXADFGJKNORSVWBCFGJLMPQTUXADaEHJKNPQTUXADEGJKNPQTVWBCFGILiNORTVWBCFGILMORTVWBDEHIKNOQTVWBDFGJgKNOQTVWBDEHILMPQSVXADEHJKNORSVWADFcHILNORSVWBCEHILNORTUXADEGJKNORTVsXADEGJKNORTUXBCFGILMORTUXBDEHIKjMORSVXBDEHIKNOQTUXBDEHILMPQSVWBDEHJgLMPQTUWBCFHILMPRSVWADEHILNORTUXADaEHILMPRSVXADEGJKMPRSVXBCFGILMkPQTVXBCFGILMORSVXBCFGJKNOQTUXBCFHIhKNOQTUXADFGJLMPQSVWBCFGJLMPRSVWADEdGJKNPQTVWBCEHIKNPQTVXADEGJKMPmRTVXADEGJKMPQTVXADFGILMORSVXADFGJKjMORSVWBDFGJKNOQTUXADFGJKNORSVWBCFGfILNORTUWBCFGJKNORTVWBCEHIKNORTV"};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---------- lunar calendar, from the Hong Kong Observatory tables (1930-2060) ---------- */
+const AB="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+const dnum=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+const LM=(()=>{const[y,m,d]=LUN.start.split("-").map(Number);let day=Math.floor(Date.UTC(y,m-1,d)/864e5);const out=[];
+  for(const c of LUN.codes){const i=AB.indexOf(c);out.push({s:day,leap:i>=24,m:Math.floor((i%24)/2)+1,len:29+(i%2)});day+=29+(i%2)}return out})();
+function lunarOf(d){const n=dnum(d);let lo=0,hi=LM.length-1;if(n<LM[0].s||n>=LM[hi].s+LM[hi].len)return null;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(LM[mid].s<=n)lo=mid;else hi=mid-1}const x=LM[lo];return{m:x.m,leap:x.leap,d:n-x.s+1}}
+function lunarDates(m,day,from,count){const out=[];for(const x of LM){if(x.leap||x.m!==m)continue;const t=new Date((x.s+Math.min(day,x.len)-1)*864e5),d=new Date(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate(),12);if(d>=from){out.push(d);if(out.length>=count)break}}return out}
+
+/* ---------- content ---------- */
+const HOL={
+ christmas:{name:"Christmas",date:y=>new Date(y,11,25,12),tasks:[
+  ["Early","Set a budget","Knowing the total first stops over-spending in December."],["Early","Write the gift list"],["Early","Book travel","Travel often costs more the closer you book."],["Early","Order food that sells out","Popular items can sell out, so order early."],
+  ["Two weeks before","Buy and wrap gifts"],["Two weeks before","Post cards and parcels","Check the last posting dates with your post service."],["Two weeks before","Check decorations and lights"],
+  ["Last days","Food shop"],["Last days","Charge camera and phone"],["Last days","Put batteries in the drawer for new toys"]]},
+ newyear:{name:"New Year",date:y=>new Date(y,0,1,12),tasks:[
+  ["Before","Choose the plan for New Year's Eve"],["Before","Arrange a way home","Taxis and lifts are hard to get on the night, so book early."],["Before","Buy drinks and snacks"],
+  ["Fresh start","Put key dates in the new calendar"],["Fresh start","Cancel subscriptions you no longer use"],["Fresh start","Pick one goal"]]},
+ thanksgiving:{name:"Thanksgiving (US)",date:y=>{const d=new Date(y,10,1);return new Date(y,10,1+((4-d.getDay()+7)%7)+21,12)},tasks:[
+  ["One week before","Confirm who is coming"],["One week before","Order the turkey or main dish"],
+  ["The day before","Defrost fully in the fridge","A large turkey can take days to defrost in the fridge, so start early."],["The day before","Make sides and dessert"],["The day before","Set the table"]]},
+ lunar:{name:"Lunar New Year 農曆新年",date:y=>lunarDates(1,1,new Date(y,0,1,12),1)[0]||null,tasks:[
+  ["Two weeks before","Big clean 大掃除","Traditionally done before the new year to sweep out the old year's bad luck. Many families avoid sweeping in the first days so luck is not swept away."],
+  ["Two weeks before","Buy new clothes 買新衫","A fresh start. Red is popular for luck."],
+  ["Two weeks before","Get new banknotes and red packets 換新紙幣、利是封","Fresh notes are popular, so ask your bank early. Red packets are usually given by married people and elders to children and unmarried people."],
+  ["The week before","Make or order rice cake and turnip cake 年糕、蘿蔔糕","年糕 sounds like 'higher year', a wish for growth. Turnip cake is a Cantonese favourite."],
+  ["The week before","Flowers 年花","Blossoms such as peach blossom or kumquat plants are popular for luck, especially in Cantonese families."],
+  ["The week before","Put up spring couplets 貼揮春","Red paper with good-luck words, stuck on the door frame."],
+  ["The week before","Sweets tray 全盒","A sweet start to the year."],
+  ["Eve and after","Reunion dinner 團年飯","The main family meal, on New Year's Eve."],
+  ["Eve and after","Fill red packets 包利是","Amounts are usually even, and many families avoid 4, which sounds like 'death'."],
+  ["Eve and after","Plan family visits 拜年","Visiting relatives in the first days of the new year."]]}
+};
+const ANN={
+ "Wedding anniversary":[["Early","Decide how to mark it: a meal, a trip or a quiet night"],["Early","Book a table or a trip","Popular places fill up, especially at weekends."],["Two weeks before","Choose a gift","Some couples follow traditional themes by year, such as paper for the first."],["Last days","Write a card"],["Last days","Arrange childcare or time off"]],
+ "Birthday":[["Early","Decide: a party, a meal or a quiet day"],["Early","Book a restaurant or an activity","Popular places fill up, especially at weekends."],["Two weeks before","Order or bake a cake"],["Two weeks before","Buy a gift"],["Last days","Write a card"]],
+ "Remembrance":[["Early","Choose how to mark the day","Some families visit, cook a favourite meal or light a candle."],["Early","Tell the family the plan"],["Last days","Flowers or an offering"]]};
+const GATHER={
+ "Dinner or party":[["Early","Pick a date and send invitations"],["Early","Plan the menu","Dishes that can be made ahead leave you free to sit with guests."],["The week before","Order or buy ingredients"],["The week before","Plan drinks and seating"],["The day before","Prepare what you can"],["The day","Set the table"]],
+ "Family reunion":[["Early","Pick a date that suits most people"],["Early","Choose who hosts, or book a venue"],["Early","Share who brings what"],["The week before","Collect travel and sleeping plans"],["The week before","Plan an activity or a group photo"],["The day","Share the plan with everyone"]],
+ "Other get-together":[["Early","Pick a date and invite people"],["Early","Choose the place"],["The week before","Confirm who is coming"],["The week before","Shop for food and drinks"],["The day","Set up"]]};
+const IDEAS={"Birthday":["Afternoon tea","A spa day","An escape room"],"Wedding anniversary":["A gift","A weekend break","A romantic hotel stay"]};
+const IDEAS_NOTE="Most searched in the UK over the 12 months to 13 Dec 2026 (Google Trends, compared with a few other ideas).";
+const CATS=[["food","Food"],["gift","Gifts"],["venue","Venue"],["other","Other"]];
+const STAT=["To buy","Ordered","Have it"],GSTAT=["Idea","Bought","Wrapped","Given"],KINDS=["Feed","Wet nappy","Dirty nappy","Sleep","Woke"];
+const NOBODY="Not assigned";
+const BUY=[["Sleep","Cot or Moses basket",1,"By week 36"],["Sleep","Firm, flat mattress",1,"By week 36"],["Sleep","Fitted sheets",3,"By week 36"],["Sleep","Baby sleeping bag or cellular blanket",2,"By week 36"],
+ ["Clothes","Vests and bodysuits",6,"By week 34"],["Clothes","Sleepsuits",6,"By week 34"],["Clothes","Hat, mittens, socks",2,"By week 34"],["Clothes","Going-home outfit",1,"By week 34"],
+ ["Feeding","Bottles and teats",4,"By week 36"],["Feeding","Steriliser",1,"By week 36"],["Feeding","Muslin squares",8,"By week 36"],["Feeding","Bibs",5,"Later"],
+ ["Changing","Nappies (newborn)",2,"By week 34"],["Changing","Wipes or cotton wool",3,"By week 34"],["Changing","Changing mat",1,"By week 36"],["Changing","Nappy cream",1,"By week 36"],
+ ["Bath","Baby bath",1,"By week 36"],["Bath","Soft towels",2,"By week 36"],["Out and about","Car seat (new, fitted and tried)",1,"By week 34"],["Out and about","Pram or pushchair",1,"By week 34"],["Out and about","Changing bag",1,"By week 36"]];
+const BAG=[["For you",["Birth plan and hospital notes","Loose, comfortable clothes","Dressing gown and slippers","Front-opening nightwear","Socks and spare underwear","Nursing bras and breast pads","Maternity pads","Wash bag","Towels and your own pillow","Snacks and a water bottle","Any medicines you take","Phone and long charger"]],
+ ["For baby",["Bodysuits, vests and sleepsuits","Going-home outfit","Hat, scratch mittens, socks","Snowsuit if it is cold","Nappies","Cotton wool or wipes","Muslin squares","Car seat for the trip home","Blanket or shawl"]],
+ ["Birth partner",["Change of clothes","Toothbrush and deodorant","Phone and charger","Snacks and drinks","Change for parking and vending"]]];
+
+/* ---------- state: everything from storage, links or files is rebuilt field by field ---------- */
+const str=(v,n=120)=>typeof v==="string"?v.slice(0,n):"";
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>=0&&n<1e7?n:""};
+const int=(v,lo,hi,d)=>{const n=Math.round(Number(v));return isFinite(n)&&n>=lo&&n<=hi?n:d};
+const arr=(v,n=500)=>Array.isArray(v)?v.slice(0,n).filter(x=>x&&typeof x==="object"):[];
+const isoOk=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v));
+const clean={
+ task:x=>({id:str(x.id,30)||uid(),group:str(x.group,60)||"Added",text:str(x.text),why:str(x.why,300),who:str(x.who,40),done:int(x.done,0,2200,x.done===true?1:0)}),
+ gift:x=>({id:str(x.id,30)||uid(),who:str(x.who,40),text:str(x.text),price:num(x.price),status:GSTAT.includes(x.status)?x.status:"Idea"}),
+ spend:x=>({id:str(x.id,30)||uid(),cat:["food","venue","other"].includes(x.cat)?x.cat:"other",text:str(x.text),amount:num(x.amount)}),
+ buy:x=>({id:str(x.id,30)||uid(),group:str(x.group,60)||"Added",text:str(x.text),qty:num(x.qty)||1,when:str(x.when,30),price:num(x.price),status:STAT.includes(x.status)?x.status:"To buy",who:str(x.who,40)}),
+ log:x=>({id:str(x.id,30)||uid(),kind:KINDS.includes(x.kind)?x.kind:"Feed",at:Number(x.at)||Date.now()})
+};
+function cleanPlan(x){
+ const kind=["holiday","gather","ann"].includes(x.kind)?x.kind:"";if(!kind)return null;
+ const tbl=kind==="holiday"?HOL:kind==="ann"?ANN:GATHER,key=Object.hasOwn(tbl,x.key)?x.key:"";if(!key)return null;
+ const b=x.budgets&&typeof x.budgets==="object"?x.budgets:{};
+ const p={id:str(x.id,30)||uid(),kind,key,name:str(x.name,80)||(kind==="holiday"?HOL[key].name:key),date:isoOk(x.date)?x.date:"",lunar:x.lunar===true,
+  people:int(x.people,1,500,4),sessions:int(x.sessions,1,12,1),diet:str(x.diet,200),loc:str(x.loc,80),notes:str(x.notes,2000),
+  budgets:{food:num(b.food),gift:num(b.gift),venue:num(b.venue),other:num(b.other)},
+  tasks:arr(x.tasks,300).map(clean.task).filter(t=>t.text),gifts:arr(x.gifts,300).map(clean.gift).filter(g=>g.text),spend:arr(x.spend,300).map(clean.spend).filter(s=>s.text)};
+ if(kind!=="holiday"&&!p.date)return null;
+ return p}
+function freshBaby(){return{due:"",buy:BUY.map(([group,text,qty,when])=>({id:uid(),group,text,qty,when,price:"",status:"To buy",who:""})),
+  bag:BAG.flatMap(([g,l])=>l.map(t=>clean.task({group:g,text:t}))),log:[]}}
+function sanitise(raw){
+ const s={family:[],plans:[],baby:freshBaby()};if(!raw||typeof raw!=="object")return s;
+ s.family=[...new Set((Array.isArray(raw.family)?raw.family:[]).slice(0,20).map(n=>str(n,40).trim()).filter(n=>n&&n!==NOBODY&&n!=="Everyone"))];
+ s.plans=arr(raw.plans,60).map(cleanPlan).filter(Boolean);
+ const b=raw.baby;if(b&&typeof b==="object")s.baby={due:isoOk(b.due)?b.due:"",buy:arr(b.buy).map(clean.buy),bag:arr(b.bag).map(clean.task),log:(Array.isArray(b.log)?b.log.slice(-3000):[]).filter(x=>x&&typeof x==="object").map(clean.log)};
+ return s}
+/* carry over anything saved by the first version */
+function migrate(old){
+ const s=sanitise({family:old&&old.family,baby:old&&old.baby});if(!old||typeof old!=="object")return s;
+ for(const k of Object.keys(HOL)){const e=old.ev&&old.ev[k];if(!e)continue;const items=arr(e.items),gifts=arr(e.gifts);
+  const touched=gifts.length||items.some(x=>x.done===true||x.who)||items.length!==HOL[k].tasks.length;if(!touched)continue;
+  const p=cleanPlan({kind:"holiday",key:k,tasks:items.map(x=>({group:x.group,text:x.text,who:x.who,done:x.done===true?new Date().getFullYear():0})),gifts});if(p)s.plans.push(p)}
+ for(const d of arr(old.dates,60)){const p=cleanPlan({kind:"ann",key:d.type==="Birthday"?"Birthday":d.type==="Remembrance"?"Remembrance":"Wedding anniversary",name:d.name,date:d.date,lunar:d.lunar,
+  tasks:arr(d.jobs).map(j=>({text:j.text,done:j.done})),gifts:d.gift?[{text:d.gift,price:d.price}]:[]});if(p)s.plans.push(p)}
+ return s}
+let S;try{const a=localStorage.getItem(KEY),o=localStorage.getItem(OLDKEY);S=a?sanitise(JSON.parse(a)):o?migrate(JSON.parse(o)):sanitise(null)}catch(e){S=sanitise(null)}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert("This browser would not save. Use 'Save a backup file'.")}}
+
+/* ---------- dates ---------- */
+const day0=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
+const parse=iso=>{const[y,m,d]=iso.split("-").map(Number);return new Date(y,m-1,d,12)};
+const long=d=>d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"long",year:"numeric"});
+const inDays=d=>{const n=Math.round((d-day0())/864e5);return n===0?"Today":n===1?"Tomorrow":n<0?Math.abs(n)+" days ago":"In "+n+" days"};
+function nextDates(p,from,count){
+ const out=[];
+ if(p.kind==="holiday"){for(let y=from.getFullYear();out.length<count&&y<from.getFullYear()+count+3;y++){const d=HOL[p.key].date(y);if(d&&d>=from)out.push(d)}return out}
+ const o=parse(p.date);
+ if(p.kind==="gather")return o>=from?[o]:[];
+ if(p.lunar){const l=lunarOf(o);return l?lunarDates(l.m,l.d,from>o?from:o,count):[]}
+ for(let y=from.getFullYear();out.length<count&&y<from.getFullYear()+count+3;y++){let d=new Date(y,o.getMonth(),o.getDate(),12);if(d.getMonth()!==o.getMonth())d=new Date(y,o.getMonth()+1,0,12);if(d>=from&&d>=o)out.push(d)}
+ return out}
+const occ=p=>nextDates(p,day0(),1)[0]||(p.kind==="gather"?parse(p.date):null);
+const yearOf=p=>{const d=occ(p);return d?d.getFullYear():new Date().getFullYear()};
+const years=(p,d)=>d&&p.kind==="ann"?d.getFullYear()-parse(p.date).getFullYear():0;
+
+/* ---------- building a plan from the answers ---------- */
+function buildPlan(a){
+ const base=a.kind==="holiday"?HOL[a.key].tasks:a.kind==="ann"?ANN[a.key]:GATHER[a.key],t=base.map(([group,text,why])=>({group,text,why:why||""}));
+ const add=(group,text,why)=>{if(!t.some(x=>x.text===text))t.push({group,text,why:why||""})};
+ if(a.sessions>1)for(let i=1;i<=Math.min(a.sessions,12);i++){add("Get-together "+i,"Set the time and place for get-together "+i);add("Get-together "+i,"Plan the food for get-together "+i)}
+ if(a.people>=8)add("The week before","Check seats, plates and glasses for "+a.people+" people");
+ if(a.diet.trim()){add("Early","Ask everyone about allergies and diets","Allergies can be serious: check ingredient labels, not just the dish name.");add("The day before","Check every dish against: "+a.diet.trim().slice(0,100))}
+ if(a.budgets.venue>0){add("Early","Book the venue");add("The week before","Confirm the venue booking")}
+ if(a.budgets.gift>0){add("Two weeks before","Decide who gets a gift");add("Two weeks before","Buy and wrap gifts")}
+ return cleanPlan({kind:a.kind,key:a.key,name:a.name,date:a.date,lunar:a.lunar,people:a.people,sessions:a.sessions,diet:a.diet,budgets:a.budgets,tasks:t})}
+
+/* ---------- small DOM helpers: user text only ever goes in as text ---------- */
+function h(tag,props,...kids){const el=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k.startsWith("on"))el.addEventListener(k.slice(2),v);else if(k in el)el[k]=v;else el.setAttribute(k,v)}el.append(...kids.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));return el}
+const change=fn=>(...a)=>{fn(...a);store();render()};
+const select=(opts,val,on,label)=>h("select",{onchange:e=>on(e.target.value),"aria-label":label},opts.map(o=>h("option",{value:o,selected:o===val},o)));
+const field=(name,ph,extra)=>h("input",Object.assign({name,placeholder:ph,maxLength:120,"aria-label":ph},extra||{}));
+const adder=(fields,onAdd,label)=>h("form",{onsubmit:e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!String(v.text).trim())return;onAdd(v);store();render()}},fields,h("button",{className:"main"},label||"Add"));
+const names=()=>[...new Set([...S.family,...S.plans.flatMap(p=>p.tasks.map(t=>t.who)),...S.baby.buy.map(x=>x.who),...S.baby.bag.map(x=>x.who)].filter(Boolean))];
+const assign=x=>h("select",{className:"who","aria-label":"Who does: "+x.text,onchange:change(e=>x.who=e.target.value)},["",...names()].map(n=>h("option",{value:n,selected:n===x.who},n||"Anyone")));
+const mine=(x,f)=>!f||(f===NOBODY?!x.who:x.who===f);
+const copy=(text,done)=>(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>alert(done),()=>prompt("Copy this:",text));
+function download(name,type,text){const a=h("a",{href:URL.createObjectURL(new Blob([text],{type})),download:name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const money=n=>"£"+(Number(n)||0).toFixed(2);
+const spent=(p,c)=>c==="gift"?p.gifts.reduce((a,g)=>a+(g.price||0),0):p.spend.filter(s=>s.cat===c).reduce((a,s)=>a+(s.amount||0),0);
+const published=()=>location.protocol.startsWith("http")&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1";
+
+/* ---------- navigation ---------- */
+let V={name:"home"},person="",W=null;
+const newWizard=()=>({step:1,kind:"",key:"",name:"",date:"",lunar:false,people:4,diet:"",sessions:1,budgets:{food:"",gift:"",venue:"",other:""}});
+const go=(name,extra)=>{V=Object.assign({name},extra||{});person="";render();scrollTo(0,0)};
+function tabs(){document.getElementById("top").replaceChildren(
+  h("button",{"aria-pressed":String(V.name==="home"||V.name==="plan"),onclick:()=>go("home")},"My plans"),
+  h("button",{className:V.name==="wizard"?"":"main",onclick:()=>{W=newWizard();go("wizard")}},"+ Plan something"),
+  h("button",{"aria-pressed":String(V.name==="baby"),onclick:()=>go("baby")},"New baby"))}
+
+/* ---------- home ---------- */
+function planCard(p){
+ const d=occ(p),yr=yearOf(p),done=p.tasks.filter(t=>t.done===yr).length,tot=p.tasks.length,budget=CATS.reduce((a,[c])=>a+(p.budgets[c]||0),0),plan=CATS.reduce((a,[c])=>a+spent(p,c),0),open=p.tasks.filter(t=>!t.who).length;
+ return h("div",{className:"card"},h("div",{className:"row",style:"border:0"},h("span",{className:"t"},h("b",{},p.name),h("span",{className:"tag"}," · "+(p.kind==="holiday"?"Public holiday":p.kind==="ann"?p.key:"Get-together")+(d&&years(p,d)>0?" · "+years(p,d)+" years":""))),
+    h("button",{className:"main",onclick:()=>go("plan",{id:p.id,sub:"tasks"})},"Open")),
+  h("p",{className:"big"},d?inDays(d):"Date out of range"),h("p",{className:"note"},(d?long(d)+" · ":"")+done+" of "+tot+" done"+(open?" · "+open+" not given to anyone":"")+(budget?" · "+money(plan)+" of "+money(budget)+" planned":"")))}
+function homeView(){
+ const plans=S.plans.map(p=>({p,d:occ(p)})).sort((a,b)=>(a.d||1e15)-(b.d||1e15));
+ return[
+  plans.length?null:h("div",{className:"card next"},h("h2",{},"Plan your first big day"),h("p",{},"Tell the page what you are planning and who is coming, and it builds the checklist, the budget and the shopping around you. Then give jobs to your family and send each person their list."),
+    h("button",{className:"main",onclick:()=>{W=newWizard();go("wizard")}},"Start planning")),
+  plans.map(({p})=>planCard(p)),
+  plans.length?h("div",{className:"card noprint"},h("h2",{},"Reminders"),h("button",{className:"main",onclick:()=>download("plans.ics","text/calendar",ics(S.plans))},"Add all to my calendar"),
+    h("p",{className:"note"},"A calendar file on your phone is the most reliable reminder: it alerts you 14 days before each date. Open the downloaded file and accept the events.")):null]}
+
+/* ---------- the setup questions ---------- */
+function wizardView(){
+ const s=W.step,bar=h("div",{className:"steps","aria-label":"Step "+s+" of 4"},[1,2,3,4].map(i=>h("i",{className:i<=s?"on":""})));
+ const kind1=()=>W.kind==="holiday"?!!W.key:!!(W.kind&&W.key&&W.name.trim()&&isoOk(W.date));
+ const nav=(ok,last)=>{const btn=h("button",{className:"main",disabled:!ok(),onclick:()=>{if(last)finish();else{W.step++;render();scrollTo(0,0)}}},last?"Build my plan":"Next");W.refresh=()=>{btn.disabled=!ok()};
+  return h("div",{className:"noprint",style:"margin-top:12px"},s>1?h("button",{onclick:()=>{W.step--;render()}},"Back"):null," ",s>1&&s<4?h("button",{onclick:()=>{W.step++;render()}},"Skip"):null," ",btn)};
+ const numIn=(label,key,lo,hi)=>[h("label",{className:"f"},label),h("input",{type:"number",min:lo,max:hi,value:W[key],onchange:e=>{W[key]=int(e.target.value,lo,hi,W[key]);e.target.value=W[key]}})];
+ if(s===1){
+  const kinds=[["ann","Anniversary or birthday","Comes round every year: a wedding anniversary, a birthday, a day of remembrance."],["gather","Get-together","A dinner, a party or a family reunion on one date."],["holiday","Public holiday","Christmas, New Year, Thanksgiving or Lunar New Year."]];
+  const keys=W.kind==="holiday"?Object.keys(HOL):W.kind==="ann"?Object.keys(ANN):W.kind==="gather"?Object.keys(GATHER):[];
+  const lun=W.kind==="ann"&&W.lunar&&isoOk(W.date)?lunarOf(parse(W.date)):null;
+  return[h("div",{className:"card"},bar,h("h2",{},"1. What are you planning?"),
+   h("div",{className:"grid"},kinds.map(([k,t,d])=>h("button",{className:"choice","aria-pressed":String(W.kind===k),onclick:()=>{W.kind=k;W.key="";render()}},h("b",{},t),h("span",{className:"note",style:"color:inherit"},d)))),
+   W.kind?[h("label",{className:"f"},W.kind==="holiday"?"Which one?":"What kind?"),
+    select(["",...keys],W.key,v=>{W.key=v;if(W.kind==="holiday")W.name=v?HOL[v].name:"";render()},"Kind"),
+    W.kind!=="holiday"?[h("label",{className:"f"},W.kind==="ann"?"Whose? e.g. Mum and Dad":"Name, e.g. Sam's 40th"),h("input",{value:W.name,maxLength:80,oninput:e=>{W.name=e.target.value;W.refresh&&W.refresh()}}),
+      h("label",{className:"f"},W.kind==="ann"?"Date it first happened":"Date"),h("input",{type:"date",value:W.date,min:"1930-02-01",max:"2100-12-31",onchange:e=>{W.date=e.target.value;render()}}),
+      W.kind==="ann"?h("label",{className:"f",style:"font-weight:400"},h("input",{type:"checkbox",checked:W.lunar,style:"min-height:0",onchange:e=>{W.lunar=e.target.checked;render()}})," Repeat by the lunar date 農曆 (for lunar birthdays and festivals)"):null,
+      W.kind==="ann"&&W.lunar&&isoOk(W.date)?h("p",{className:"note"},lun?"That day is lunar month "+lun.m+", day "+lun.d+".":"Lunar dates work from February 1930 to 2060."):null]:null]:null,
+   nav(kind1))]}
+ if(s===2)return[h("div",{className:"card"},bar,h("h2",{},"2. How many people?"),h("p",{className:"note"},"Count everyone who will eat or take part, including you. This sizes the shopping and the checks."),
+   ...numIn("Number of people","people",1,500),h("label",{className:"f"},"Any allergies or diets? (optional)"),h("input",{value:W.diet,maxLength:200,placeholder:"e.g. nuts, vegetarian, halal",oninput:e=>{W.diet=e.target.value}}),nav(()=>true))]
+ if(s===3)return[h("div",{className:"card"},bar,h("h2",{},"3. How many get-togethers?"),h("p",{className:"note"},"One meal or gathering is one. Christmas Eve dinner plus Christmas Day lunch is two. Each one gets its own time-and-food tasks."),
+   h("div",{className:"grid"},[1,2,3,4,5].map(n=>h("button",{className:"choice",style:"min-height:56px","aria-pressed":String(W.sessions===n),onclick:()=>{W.sessions=n;render()}},h("b",{},n===5?"5 or more":String(n))))),nav(()=>true))]
+ return[h("div",{className:"card"},bar,h("h2",{},"4. Budget (optional)"),h("p",{className:"note"},"Leave a box empty to skip it. You can change these later."),
+   CATS.map(([c,l])=>[h("label",{className:"f"},l+(c==="food"?" (shop, restaurant, drinks)":c==="gift"?" (presents, cards)":c==="venue"?" (hire, hotel, table booking)":" (decorations, travel, extras)")),
+    h("input",{type:"number",min:0,step:"1",value:W.budgets[c],placeholder:"£",onchange:e=>{W.budgets[c]=num(e.target.value);render()}})]),
+   W.budgets.food>0?h("p",{className:"note"},"Food: about "+money(W.budgets.food/W.people)+" a person."):null,nav(()=>true,true))]}
+function finish(){
+ const a={kind:W.kind,key:W.key,name:W.name.trim(),date:W.date,lunar:W.lunar,people:W.people,sessions:W.sessions,diet:W.diet,budgets:Object.fromEntries(CATS.map(([c])=>[c,num(W.budgets[c])]))};
+ const p=buildPlan(a);if(!p){alert("Please check the name and the date.");return}
+ S.plans.push(p);store();W=null;go("plan",{id:p.id,sub:"tasks",welcome:true})}
+
+/* ---------- a plan ---------- */
+function guide(p){
+ const un=p.tasks.filter(t=>!t.who).length,fam=S.family.length>0;
+ const st=!fam?["Step 2 of 3: add your family","Add the names of the people who will help, so you can give them jobs.","allocate"]:un?["Step 2 of 3: give out the jobs",un+" tasks are not given to anyone yet.","allocate"]:["Step 3 of 3: send it","Everyone has a job. Send each person their list.","share"];
+ return h("div",{className:"card next noprint"},h("b",{},"Your plan is built. "+st[0]),h("p",{className:"note"},st[1]),h("button",{className:"main",onclick:()=>{V.sub=st[2];render()}},st[2]==="share"?"Go to Share":"Go to Who does what"))}
+function planView(){
+ const p=S.plans.find(x=>x.id===V.id);if(!p){V={name:"home"};return homeView()}
+ const d=occ(p),yr=yearOf(p),done=p.tasks.filter(t=>t.done===yr).length,subs=[["tasks","Tasks"],["budget","Budget and gifts"],["allocate","Who does what"],["share","Share"]];
+ if(p.kind!=="holiday")subs.push(["ideas","Ideas and places"]);
+ const total=CATS.reduce((a,[c])=>a+(p.budgets[c]||0),0),planned=CATS.reduce((a,[c])=>a+spent(p,c),0);
+ return[
+  h("div",{className:"card"},h("div",{className:"big"},p.name),h("div",{className:"note"},(p.kind==="holiday"?"Public holiday":p.kind==="ann"?p.key:"Get-together")+" · "+p.people+" people · "+p.sessions+(p.sessions===1?" get-together":" get-togethers")),
+   h("p",{className:"big"},d?inDays(d)+" · "+long(d):"Date out of range"),
+   h("div",{className:"note"},done+" of "+p.tasks.length+" tasks done"+(total?" · "+money(planned)+" planned of "+money(total):"")),
+   total?h("div",{className:"bar"+(planned>total?" over":""),style:"margin-top:6px"},h("i",{style:"width:"+Math.min(100,planned/total*100)+"%"})):null),
+  V.welcome?guide(p):null,
+  h("div",{className:"seg noprint"},subs.map(([k,l])=>h("button",{"aria-pressed":String(V.sub===k),onclick:()=>{V.sub=k;person="";render()}},l))),
+  V.sub==="budget"?budgetView(p):V.sub==="allocate"?allocateView(p):V.sub==="share"?shareView(p):V.sub==="ideas"?ideasView(p):tasksView(p,yr)]}
+function filterBar(){const ns=names();return ns.length?h("p",{},h("span",{className:"note"},"Show: "),select(["Everyone",...ns,NOBODY],person||"Everyone",v=>{person=v==="Everyone"?"":v;render()},"Show items for")):null}
+function taskRows(list,yr){
+ const shown=list.filter(t=>mine(t,person)),groups=[...new Set(shown.map(t=>t.group))];
+ return groups.map(g=>[h("h3",{},g),shown.filter(t=>t.group===g).map(t=>h("div",{className:"row"+(t.done===yr?" done":"")},
+  h("input",{type:"checkbox",checked:t.done===yr,"aria-label":t.text,onchange:change(e=>t.done=e.target.checked?yr:0)}),h("span",{className:"t"},t.text),assign(t),
+  h("button",{className:"x",title:"Move up",onclick:change(()=>{const i=list.indexOf(t);for(let j=i-1;j>=0;j--)if(list[j].group===t.group){list.splice(i,1);list.splice(j,0,t);break}})},"↑"),
+  h("button",{className:"x",title:"Delete",onclick:change(()=>list.splice(list.indexOf(t),1))},"✕"),
+  t.why?h("details",{},h("summary",{},"Why?"),h("p",{className:"note"},t.why)):null))])}
+function tasksView(p,yr){
+ return[h("div",{className:"card"},filterBar(),taskRows(p.tasks,yr),
+   adder([field("text","New task"),h("select",{name:"who","aria-label":"Who does it"},["",...names()].map(n=>h("option",{value:n},n||"Anyone"))),field("group","When (optional)")],v=>p.tasks.push(clean.task({text:v.text.trim(),who:v.who,group:v.group.trim()||"Added"})))),
+  h("div",{className:"card"},h("h2",{},"Traditions and ideas to keep"),h("p",{className:"note"},"What your family always does, and ideas for next time. It stays with the plan every year."),
+   h("textarea",{value:p.notes,maxLength:2000,"aria-label":"Traditions and ideas",onchange:change(e=>p.notes=str(e.target.value,2000))}))]}
+function budgetView(p){
+ const total=CATS.reduce((a,[c])=>a+(p.budgets[c]||0),0);
+ return[h("div",{className:"card"},h("h2",{},"About this plan"),
+   h("label",{className:"f"},"People"),h("input",{type:"number",min:1,max:500,value:p.people,onchange:change(e=>p.people=int(e.target.value,1,500,p.people))}),
+   h("label",{className:"f"},"Get-togethers"),h("input",{type:"number",min:1,max:12,value:p.sessions,onchange:change(e=>p.sessions=int(e.target.value,1,12,p.sessions))}),
+   h("label",{className:"f"},"Allergies or diets"),h("input",{value:p.diet,maxLength:200,onchange:change(e=>p.diet=str(e.target.value,200))}),
+   p.kind!=="holiday"?[h("label",{className:"f"},"Date"),h("input",{type:"date",value:p.date,min:"1930-02-01",max:"2100-12-31",onchange:change(e=>{if(isoOk(e.target.value))p.date=e.target.value})})]:null,
+   h("p",{},h("button",{className:"x",onclick:()=>{if(confirm("Delete the plan "+p.name+"?")){S.plans.splice(S.plans.indexOf(p),1);store();go("home")}}},"Delete this plan"))),
+  CATS.map(([c,l])=>{const b=p.budgets[c]||0,sp=spent(p,c);
+   return h("div",{className:"card"},h("h2",{},l),
+    h("div",{className:"row",style:"border:0"},h("label",{className:"t"},"Budget £"),h("input",{type:"number",min:0,step:"1",value:p.budgets[c],style:"width:110px","aria-label":l+" budget",onchange:change(e=>p.budgets[c]=num(e.target.value))})),
+    h("p",{className:"note"},money(sp)+" planned"+(b?" of "+money(b)+(sp>b?" — over by "+money(sp-b):""):"")+(c==="food"&&b?" · about "+money(b/p.people)+" a person":"")),
+    b?h("div",{className:"bar"+(sp>b?" over":"")},h("i",{style:"width:"+Math.min(100,sp/b*100)+"%"})):null,
+    c==="gift"?[p.gifts.map(g=>h("div",{className:"row"},h("span",{className:"t"},(g.who?g.who+": ":"")+g.text+(g.price!==""?" · "+money(g.price):"")),select(GSTAT,g.status,change(v=>g.status=v),"Status of "+g.text),h("button",{className:"x",onclick:change(()=>p.gifts.splice(p.gifts.indexOf(g),1))},"✕"))),
+      adder([field("who","For whom"),field("text","Gift idea"),field("price","Cost £",{type:"number",min:0,step:"0.01"})],v=>p.gifts.push(clean.gift({who:v.who.trim(),text:v.text.trim(),price:v.price})))]
+     :[p.spend.filter(s=>s.cat===c).map(s=>h("div",{className:"row"},h("span",{className:"t"},s.text+" · "+money(s.amount)),h("button",{className:"x",onclick:change(()=>p.spend.splice(p.spend.indexOf(s),1))},"✕"))),
+      adder([field("text","What is it?"),field("amount","Cost £",{type:"number",min:0,step:"0.01"})],v=>p.spend.push(clean.spend({cat:c,text:v.text.trim(),amount:v.amount})))])}),
+  total?null:h("p",{className:"note"},"Set a budget in any box to see how the plan compares.")]}
+function allocateView(p){
+ const ns=S.family,counts=n=>p.tasks.filter(t=>t.who===n).length,un=p.tasks.filter(t=>!t.who);
+ return[h("div",{className:"card"},h("h2",{},"Who is helping?"),
+   ns.length?h("p",{},ns.map(n=>h("span",{className:"chip"},n+" · "+counts(n),h("button",{className:"x",title:"Remove "+n,onclick:change(()=>{S.family.splice(S.family.indexOf(n),1);for(const q of S.plans)for(const t of q.tasks)if(t.who===n)t.who=""})},"✕")))):h("p",{className:"note"},"Add the names of everyone who will help."),
+   adder([field("text","Name, e.g. Mum",{maxLength:40})],v=>{const n=v.text.trim().slice(0,40);if(n&&!S.family.includes(n)&&n!==NOBODY&&n!=="Everyone"&&S.family.length<20)S.family.push(n)})),
+  h("div",{className:"card"},h("h2",{},"Give out the jobs"),
+   h("button",{className:"main",disabled:!ns.length||!un.length,onclick:change(()=>{let i=0;for(const t of p.tasks)if(!t.who)t.who=ns[i++%ns.length]})},"Share the "+un.length+" unassigned tasks evenly"),
+   h("p",{className:"note"},"Or pick a person beside each task below. You can change any of them afterwards."),filterBar(),taskRows(p.tasks,yearOf(p)))]}
+function listMsg(p,who){const yr=yearOf(p),open=p.tasks.filter(t=>mine(t,who)&&t.done!==yr);return p.name+(who&&who!==NOBODY?" – "+who+"'s jobs":" – all jobs")+"\n"+open.map(t=>"☐ "+t.text).join("\n")}
+function planLink(p,who){const yr=yearOf(p);return location.href.split("#")[0]+"#add="+enc({k:"plan",id:p.id,kind:p.kind,key:p.key,name:p.name,date:p.date,items:p.tasks.filter(t=>mine(t,who)).map(t=>[t.group,t.text,t.who,t.done===yr?1:0,t.why])})}
+function shareView(p){
+ const who=[...names(),""],yr=yearOf(p),cnt=n=>p.tasks.filter(t=>mine(t,n)&&t.done!==yr).length;
+ return[h("div",{className:"card noprint"},h("h2",{},"Send to the family"),
+   who.map(n=>{const c=cnt(n);return h("div",{className:"row"},h("span",{className:"t"},n||"Whole plan",h("span",{className:"tag"}," · "+c+" to do")),
+     h("button",{disabled:!c,onclick:()=>copy(listMsg(p,n),"Message copied. Paste it into WhatsApp or a text.")},"Copy message"),
+     navigator.share?h("button",{disabled:!c,onclick:()=>navigator.share({text:listMsg(p,n)}).catch(()=>{})},"Share…"):null,
+     h("button",{onclick:()=>copy(planLink(p,n),published()?"Link copied.":"Link copied. It only opens on this computer until the page is published.")},"Copy link"))}),
+   h("p",{className:"note"},"A message works now. A link lets them tick items and send a link back. Budgets and gifts are never included.")),
+  h("div",{className:"card noprint"},h("h2",{},"Reminder"),h("button",{className:"main",onclick:()=>download(p.name.replace(/[^\w]+/g,"-")+".ics","text/calendar",ics([p]))},"Add this date to my calendar"),
+   h("p",{className:"note"},"It reminds you 14 days before."))]}
+function ideasView(p){
+ const ideas=IDEAS[p.key]||null,q=t=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(t);
+ return[ideas?h("div",{className:"card"},h("h2",{},"Top 3 ideas"),h("ol",{},ideas.map(i=>h("li",{},i))),h("p",{className:"note"},IDEAS_NOTE)):null,
+  h("div",{className:"card noprint"},h("h2",{},"Find a restaurant or place"),
+   h("label",{className:"f"},"Town or postcode (optional)"),h("input",{value:p.loc,maxLength:80,onchange:change(e=>p.loc=str(e.target.value,80))}),
+   h("label",{className:"f"},"Type of place (optional)"),h("input",{id:"kindq",maxLength:60,placeholder:"e.g. Cantonese, afternoon tea, vegetarian"}),
+   h("p",{},h("button",{className:"main",onclick:()=>{const k=document.getElementById("kindq").value.trim();window.open(q((k||"restaurants")+(k&&!/restaurant|tea|cafe|bar/i.test(k)?" restaurants":"")+(p.loc?" in "+p.loc:" near me")),"_blank","noopener,noreferrer")}},"Open in Google Maps")),
+   h("p",{className:"note"},"Opens Google Maps in a new tab. Nothing about you is sent from this page; Maps uses its own location permission for “near me”."))]}
+
+/* ---------- calendar file ---------- */
+function ics(plans){
+ const esc=t=>t.replace(/\\/g,"\\\\").replace(/[;,]/g,m=>"\\"+m).replace(/\r?\n/g,"\\n"),ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+ const stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//plan-the-big-days//EN"];
+ const ev=(id,d,p,rule)=>["BEGIN:VEVENT","UID:"+id+"@plans","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+ymd(d),rule,"SUMMARY:"+esc(p.name),"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc(p.name),"TRIGGER:-P14D","END:VALARM","END:VEVENT"].filter(Boolean);
+ for(const p of plans){if(p.kind==="ann"&&!p.lunar){const d=nextDates(p,day0(),1)[0];if(d)lines.push(...ev(p.id,d,p,"RRULE:FREQ=YEARLY"))}else nextDates(p,day0(),p.kind==="gather"?1:8).forEach((d,i)=>lines.push(...ev(p.id+"-"+i,d,p,"")))}
+ return lines.concat("END:VCALENDAR").join("\r\n")}
+
+/* ---------- new baby ---------- */
+const babyItems=()=>[...S.baby.buy.map(x=>({x,list:"buy"})),...S.baby.bag.map(x=>({x,list:"bag"}))];
+const isDone=o=>o.list==="buy"?o.x.status==="Have it":!!o.x.done;
+function babyMsg(who){const open=babyItems().filter(o=>mine(o.x,who)&&!isDone(o));return"New baby"+(who&&who!==NOBODY?" – "+who+"'s list":" – our list")+"\n"+open.map(({x,list})=>"☐ "+(list==="buy"?x.qty+" × ":"")+x.text+(list==="bag"?" (hospital bag)":"")+(list==="buy"&&x.status==="Ordered"?" (ordered)":"")).join("\n")}
+function babyLink(who){return location.href.split("#")[0]+"#add="+enc({k:"baby",items:babyItems().filter(o=>mine(o.x,who)).map(({x,list})=>[list,x.group,x.text,x.who,list==="buy"?x.status:(x.done?1:0),list==="buy"?x.qty:0,list==="buy"?x.when:""])})}
+function babyShare(){
+ return h("div",{className:"card noprint"},h("h2",{},"Send to the family"),[...names(),""].map(n=>{const c=babyItems().filter(o=>mine(o.x,n)&&!isDone(o)).length;
+  return h("div",{className:"row"},h("span",{className:"t"},n||"Whole list",h("span",{className:"tag"}," · "+c+" to do")),h("button",{disabled:!c,onclick:()=>copy(babyMsg(n),"Message copied. Paste it into WhatsApp or a text.")},"Copy message"),
+   navigator.share?h("button",{disabled:!c,onclick:()=>navigator.share({text:babyMsg(n)}).catch(()=>{})},"Share…"):null,h("button",{onclick:()=>copy(babyLink(n),published()?"Link copied.":"Link copied. It only opens on this computer until the page is published.")},"Copy link"))}),
+  h("p",{className:"note"},"Prices and the daily log are never included."))}
+function babyView(){
+ const b=S.baby,today=new Date().toDateString(),logs=b.log.filter(x=>new Date(x.at).toDateString()===today);
+ const count=k=>logs.filter(x=>x.kind===k).length,time=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+ const lastFeed=[...b.log].filter(x=>x.kind==="Feed").sort((a,c)=>c.at-a.at)[0];
+ let weeks="";if(b.due){const w=40-Math.ceil((new Date(b.due+"T00:00")-Date.now())/6048e5);weeks=w>40?"Past the due date":w>=0?"About week "+w:""}
+ const spend=s=>b.buy.filter(x=>!s||x.status===s).reduce((a,x)=>a+(x.price||0)*x.qty,0);
+ const shown=b.buy.filter(x=>mine(x,person)),groups=[...new Set(shown.map(x=>x.group))];
+ const bagRows=()=>{const sh=b.bag.filter(t=>mine(t,person));return[...new Set(sh.map(t=>t.group))].map(g=>[h("h3",{},g),sh.filter(t=>t.group===g).map(t=>h("div",{className:"row"+(t.done?" done":"")},h("input",{type:"checkbox",checked:!!t.done,"aria-label":t.text,onchange:change(e=>t.done=e.target.checked?1:0)}),h("span",{className:"t"},t.text),assign(t),h("button",{className:"x",onclick:change(()=>b.bag.splice(b.bag.indexOf(t),1))},"✕")))])};
+ const famCard=h("div",{className:"card noprint"},h("h2",{},"Family"),S.family.length?h("p",{},S.family.map(n=>h("span",{className:"chip"},n,h("button",{className:"x",title:"Remove "+n,onclick:change(()=>{S.family.splice(S.family.indexOf(n),1)})},"✕")))):h("p",{className:"note"},"Add names, then pick who does each item."),
+  adder([field("text","Name, e.g. Mum",{maxLength:40})],v=>{const n=v.text.trim().slice(0,40);if(n&&!S.family.includes(n)&&n!==NOBODY&&n!=="Everyone"&&S.family.length<20)S.family.push(n)}));
+ return[
+  h("div",{className:"card"},h("label",{},"Due date ",h("input",{type:"date",value:b.due,onchange:change(e=>b.due=isoOk(e.target.value)?e.target.value:"")})),weeks?h("div",{className:"big"},weeks):null,h("p",{className:"note"},"Pack the hospital bag at least 3 weeks before the due date (NHS)."),filterBar()),
+  famCard,
+  h("div",{className:"card"},h("h2",{},"Buy and order"),h("p",{className:"note"},b.buy.filter(x=>x.status!=="Have it").length+" still to sort · planned "+money(spend())+" · ordered "+money(spend("Ordered"))),
+   groups.map(g=>[h("h3",{},g),shown.filter(x=>x.group===g).map(x=>h("div",{className:"row"+(x.status==="Have it"?" done":"")},h("span",{className:"t"},x.qty+" × "+x.text,h("span",{className:"tag"}," · "+x.when)),
+    h("input",{type:"number",min:0,step:"0.01",value:x.price,placeholder:"£ each","aria-label":"Price of "+x.text,style:"width:84px",onchange:change(e=>x.price=num(e.target.value))}),select(STAT,x.status,change(v=>x.status=v),"Status of "+x.text),assign(x),h("button",{className:"x",onclick:change(()=>b.buy.splice(b.buy.indexOf(x),1))},"✕")))]),
+   adder([field("text","Another item"),field("qty","How many",{type:"number",min:1}),field("when","By when")],v=>b.buy.push(clean.buy({text:v.text.trim(),qty:v.qty,when:v.when.trim()||"Any time",group:"Added"})))),
+  h("div",{className:"card"},h("h2",{},"Hospital bag"),bagRows(),adder([field("text","Add to the bag")],v=>b.bag.push(clean.task({text:v.text.trim(),group:"Added"})))),
+  babyShare(),
+  h("div",{className:"card"},h("h2",{},"After birth: daily log"),h("div",{className:"grid noprint"},KINDS.map(k=>h("button",{className:"main",onclick:change(()=>b.log.push({id:uid(),kind:k,at:Date.now()}))},k))),
+   h("p",{},"Today: feeds "+count("Feed")+" · wet "+count("Wet nappy")+" · dirty "+count("Dirty nappy")+(lastFeed?" · last feed "+time(lastFeed.at):"")),
+   [...logs].sort((a,c)=>c.at-a.at).map(x=>h("div",{className:"row"},h("span",{className:"t"},time(x.at)+"  "+x.kind),h("button",{className:"x",onclick:change(()=>b.log.splice(b.log.indexOf(x),1))},"✕")))),
+  h("div",{className:"card"},h("h2",{},"Safer sleep (NHS)"),h("p",{},"Baby on their back, feet at the foot of the cot, on a firm flat mattress, in your room for at least the first 6 months. No pillows, duvets, cot bumpers, loose blankets or soft toys."),
+   h("p",{className:"note"},"This is a planning list, not medical advice. ",h("a",{href:"https://www.nhs.uk/baby/caring-for-a-newborn/reduce-the-risk-of-sudden-infant-death-syndrome/",target:"_blank",rel:"noopener"},"Read the NHS page"),". Ask your midwife or health visitor."))]}
+
+/* ---------- share links and files ---------- */
+const enc=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
+/* add what is new; carry over ticks, order status and who does it */
+function upsert(mineList,theirs,kind){let added=0,updated=0;
+ for(const t of theirs){const m=mineList.find(x=>x.id===t.id||x.text===t.text&&x.group===t.group);if(!m){mineList.push(t);added++;continue}
+  let c=false;if(t.who&&t.who!==m.who){m.who=t.who;c=true}
+  if(kind==="buy"){if(STAT.indexOf(t.status)>STAT.indexOf(m.status)){m.status=t.status;c=true}}else if(t.done&&m.done!==t.done){m.done=t.done;c=true}
+  if(c)updated++}
+ return{added,updated}}
+function takeLink(){
+ const m=location.hash.match(/^#add=([A-Za-z0-9_-]{1,60000})$/);if(!m)return;history.replaceState(null,"",location.pathname+location.search);
+ try{const d=dec(m[1]);if(!d||!Array.isArray(d.items))throw 0;
+  if(d.k==="baby"){
+   const rows=d.items.slice(0,300).filter(Array.isArray).map(([list,group,text,who,state,qty,when])=>({list,item:list==="buy"?clean.buy({group,text,who,status:state,qty,when}):clean.task({group,text,who,done:state===1||state===true?1:0})})).filter(r=>r.item.text&&(r.list==="buy"||r.list==="bag"));
+   V={name:"baby"};if(!confirm("Someone sent you "+rows.length+" new-baby items. Add the new ones and copy their ticks?"))return;
+   let a=0,u=0;for(const list of["buy","bag"]){const r=upsert(S.baby[list],rows.filter(x=>x.list===list).map(x=>x.item),list);a+=r.added;u+=r.updated}
+   for(const r of rows)if(r.item.who&&!S.family.includes(r.item.who)&&S.family.length<20)S.family.push(r.item.who);
+   store();alert("Added "+a+", updated "+u+".");return}
+  if(d.k!=="plan")throw 0;
+  const base=cleanPlan({id:d.id,kind:d.kind,key:d.key,name:d.name,date:d.date,tasks:[]});if(!base)throw 0;
+  const tasks=d.items.slice(0,300).filter(Array.isArray).map(([group,text,who,done,why])=>clean.task({group,text,who,why,done:done?1:0})).filter(t=>t.text);
+  const have=S.plans.find(p=>p.id===base.id)||null;
+  if(!confirm((have?"Update ":"Add ")+"“"+base.name+"”: "+tasks.length+" tasks from someone else? "+(have?"New tasks are added and their ticks copied.":"It becomes a plan of your own.")))return;
+  const p=have||base,yr=yearOf(p);if(!have)S.plans.push(p);
+  const r=upsert(p.tasks,tasks.map(t=>Object.assign(t,{done:t.done?yr:0})),"task");
+  for(const t of tasks)if(t.who&&!S.family.includes(t.who)&&S.family.length<20)S.family.push(t.who);
+  store();V={name:"plan",id:p.id,sub:"tasks"};alert("Added "+r.added+", updated "+r.updated+".")
+ }catch(e){alert("That share link could not be read.")}}
+document.getElementById("save").onclick=()=>download("plans-backup.json","application/json",JSON.stringify(S));
+function merge(raw){const o=sanitise(raw);
+ S.family=[...new Set([...S.family,...o.family])].slice(0,20);
+ for(const q of o.plans){const m=S.plans.find(p=>p.id===q.id);if(!m){if(S.plans.length<60)S.plans.push(q);continue}
+  upsert(m.tasks,q.tasks,"task");for(const g of q.gifts)if(!m.gifts.some(x=>x.id===g.id))m.gifts.push(g);for(const s of q.spend)if(!m.spend.some(x=>x.id===s.id))m.spend.push(s);if(!m.notes)m.notes=q.notes}
+ if(raw.baby){upsert(S.baby.buy,o.baby.buy,"buy");upsert(S.baby.bag,o.baby.bag,"bag");for(const l of o.baby.log)if(!S.baby.log.some(x=>x.id===l.id))S.baby.log.push(l);S.baby.due=S.baby.due||o.baby.due}}
+document.getElementById("load").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const raw=JSON.parse(t);if(!raw||typeof raw!=="object"||(!raw.plans&&!raw.baby&&!raw.ev))throw 0;
+  merge(raw.plans||raw.baby&&!raw.ev?raw:migrate(raw));store();render();alert("File merged.")}).catch(()=>alert("That file could not be read."));e.target.value=""};
+
+function render(){tabs();const v=V.name==="wizard"?wizardView():V.name==="plan"?planView():V.name==="baby"?babyView():homeView();document.getElementById("view").replaceChildren(...[v].flat(Infinity).filter(Boolean))}
+takeLink();render();addEventListener("hashchange",()=>{takeLink();render()});
+</script>
+</body>
+</html>
